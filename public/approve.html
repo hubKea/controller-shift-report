@@ -1,0 +1,587 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Approve Report - Controller Shift Report</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    .gradient-bg {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+    .glass-effect {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+  </style>
+</head>
+<body class="gradient-bg min-h-screen p-4">
+  <div class="max-w-6xl mx-auto">
+    <!-- Header -->
+    <div class="text-center mb-12">
+      <div class="bg-white rounded-3xl shadow-lg border border-gray-100 p-8 mb-8">
+        <div class="w-24 h-24 mx-auto mb-6 rounded-2xl overflow-hidden shadow-2xl">
+          <img src="ThinkersAfrica_Logo.jpeg" alt="ThinkersAfrica Logo" class="w-full h-full object-contain">
+        </div>
+        <h1 class="text-4xl font-bold text-gray-900 mb-2">Report Approval</h1>
+        <p class="text-gray-600 text-lg">Review and approve the controller shift report</p>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loadingState" class="glass-effect rounded-2xl shadow-2xl p-8 text-center">
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+      <p class="text-gray-600">Loading report details...</p>
+    </div>
+
+    <!-- Error State -->
+    <div id="errorState" class="glass-effect rounded-2xl shadow-2xl p-8 text-center hidden">
+      <div class="text-red-500 text-6xl mb-4">⚠️</div>
+      <h2 class="text-2xl font-bold text-gray-900 mb-2">Report Not Found</h2>
+      <p class="text-gray-600 mb-6">The report you're looking for doesn't exist or the link is invalid.</p>
+      <button onclick="window.location.href='index.html'" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 shadow-lg">
+        Return to Main Page
+      </button>
+    </div>
+
+    <!-- Authentication Required State -->
+    <div id="authRequiredState" class="glass-effect rounded-2xl shadow-2xl p-8 text-center hidden">
+      <div class="text-yellow-500 text-6xl mb-4">🔐</div>
+      <h2 class="text-2xl font-bold text-gray-900 mb-2">Authentication Required</h2>
+      <p class="text-gray-600 mb-6">You must be logged in to approve this report. Please sign in with your authorized reviewer account.</p>
+      <button onclick="window.location.href='login.html'" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 shadow-lg">
+        Sign In
+      </button>
+    </div>
+
+    <!-- Already Approved State -->
+    <div id="alreadyApprovedState" class="glass-effect rounded-2xl shadow-2xl p-8 text-center hidden">
+      <div class="text-green-500 text-6xl mb-4">✅</div>
+      <h2 class="text-2xl font-bold text-gray-900 mb-2">Report Already Approved</h2>
+      <p class="text-gray-600 mb-6">This report has already been approved by the reviewer.</p>
+      <button onclick="window.location.href='index.html'" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 shadow-lg">
+        Return to Main Page
+      </button>
+    </div>
+
+    <!-- Unauthorized State -->
+    <div id="unauthorizedState" class="glass-effect rounded-2xl shadow-2xl p-8 text-center hidden">
+      <div class="text-red-500 text-6xl mb-4">🚫</div>
+      <h2 class="text-2xl font-bold text-gray-900 mb-2">Access Denied</h2>
+      <p class="text-gray-600 mb-6">You are not authorized to approve this report. Only designated reviewers can approve reports.</p>
+      <div class="space-x-4">
+        <button onclick="signOutUser()" class="px-6 py-3 bg-gray-600 hover:bg-gray-700 text-white rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 shadow-lg">
+          Sign Out
+        </button>
+        <button onclick="window.location.href='index.html'" class="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 shadow-lg">
+          Return to Main Page
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Approval Content -->
+    <div id="approvalContent" class="glass-effect rounded-2xl shadow-2xl p-8 hidden">
+      <!-- Report Status Banner -->
+      <div id="statusBanner" class="mb-8 p-4 rounded-xl border-2">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-3">
+            <div id="statusIcon" class="text-2xl">⏳</div>
+            <div>
+              <h3 class="text-lg font-bold text-gray-900">Report Status</h3>
+              <p id="statusText" class="text-sm text-gray-600">Under Review</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <p class="text-sm text-gray-500">Report ID</p>
+            <p id="reportId" class="font-mono text-sm font-semibold"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Report Details -->
+      <div class="space-y-8">
+        <!-- Basic Information -->
+        <section class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+          <h2 class="text-2xl font-bold text-gray-900 mb-6">Basic Information</h2>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">Date</label>
+              <div id="reportDate" class="p-3 bg-gray-50 rounded-xl text-gray-900 font-medium"></div>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">Shift</label>
+              <div id="shiftType" class="p-3 bg-gray-50 rounded-xl text-gray-900 font-medium"></div>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">Controller 1</label>
+              <div id="controller1" class="p-3 bg-gray-50 rounded-xl text-gray-900 font-medium"></div>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">Controller 2</label>
+              <div id="controller2" class="p-3 bg-gray-50 rounded-xl text-gray-900 font-medium"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Logistics Summary -->
+        <section class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+          <h2 class="text-2xl font-bold text-gray-900 mb-6">Logistics Summary</h2>
+          <div class="grid md:grid-cols-3 gap-6">
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">Loading Point</label>
+              <div id="startingDestination" class="p-3 bg-gray-50 rounded-xl text-gray-900 font-medium"></div>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">Offloading Point</label>
+              <div id="endingDestination" class="p-3 bg-gray-50 rounded-xl text-gray-900 font-medium"></div>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">Total Trucks Scheduled</label>
+              <div id="totalTrucks" class="p-3 bg-gray-50 rounded-xl text-gray-900 font-medium text-center text-2xl"></div>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">Pending Deliveries</label>
+              <div id="pendingDeliveries" class="p-3 bg-gray-50 rounded-xl text-gray-900 font-medium text-center text-2xl"></div>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">Total Loads Dispatched</label>
+              <div id="totalLoads" class="p-3 bg-gray-50 rounded-xl text-gray-900 font-medium text-center text-2xl"></div>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">Loads Delivered</label>
+              <div id="loadsDelivered" class="p-3 bg-gray-50 rounded-xl text-gray-900 font-medium text-center text-2xl"></div>
+            </div>
+            <div class="md:col-span-3">
+              <label class="block text-sm font-semibold text-gray-700 mb-2">Overall Shift Performance</label>
+              <div id="shiftPerformance" class="p-3 bg-gray-50 rounded-xl text-gray-900 font-medium"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Key Highlights -->
+        <section class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+          <h2 class="text-2xl font-bold text-gray-900 mb-6">Key Highlights / Observations</h2>
+          <div id="keyHighlights" class="p-4 bg-gray-50 rounded-xl text-gray-900 whitespace-pre-wrap"></div>
+        </section>
+
+        <!-- Truck Updates -->
+        <section id="truckUpdatesSection" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 hidden">
+          <h2 class="text-2xl font-bold text-gray-900 mb-6">Truck Updates & Logistics Flow</h2>
+          <div id="truckUpdatesList" class="space-y-3"></div>
+        </section>
+
+        <!-- Breakdowns -->
+        <section id="breakdownsSection" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 hidden">
+          <h2 class="text-2xl font-bold text-gray-900 mb-6">Breakdowns Reported</h2>
+          <div id="breakdownsList" class="space-y-4"></div>
+        </section>
+
+        <!-- Phone Calls -->
+        <section id="phoneCallsSection" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 hidden">
+          <h2 class="text-2xl font-bold text-gray-900 mb-6">Phone Calls - Non-Adherence</h2>
+          <div id="phoneCallsList" class="space-y-4"></div>
+        </section>
+
+        <!-- Investigations -->
+        <section id="investigationsSection" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 hidden">
+          <h2 class="text-2xl font-bold text-gray-900 mb-6">Investigation Findings</h2>
+          <div id="investigationsList" class="space-y-4"></div>
+        </section>
+
+        <!-- Communication Log -->
+        <section id="communicationSection" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 hidden">
+          <h2 class="text-2xl font-bold text-gray-900 mb-6">Communication Log</h2>
+          <div id="communicationList" class="space-y-4"></div>
+        </section>
+
+        <!-- Handover Information -->
+        <section class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+          <h2 class="text-2xl font-bold text-gray-900 mb-6">Handover Information</h2>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">Outstanding Issues / Follow-ups</label>
+              <div id="outstandingIssues" class="p-4 bg-gray-50 rounded-xl text-gray-900 whitespace-pre-wrap"></div>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">Key Information for Incoming Shift</label>
+              <div id="incomingInfo" class="p-4 bg-gray-50 rounded-xl text-gray-900 whitespace-pre-wrap"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Reviewers Information -->
+        <section class="bg-blue-50 p-6 rounded-2xl shadow-sm border border-blue-200">
+          <h2 class="text-2xl font-bold text-gray-900 mb-6">Reviewers</h2>
+          <div class="grid md:grid-cols-2 gap-6">
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">Primary Reviewer</label>
+              <div id="reviewer1" class="p-3 bg-white rounded-xl text-gray-900 font-medium"></div>
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-gray-700 mb-2">Secondary Reviewer</label>
+              <div id="reviewer2" class="p-3 bg-white rounded-xl text-gray-900 font-medium"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Approval Actions -->
+      <div class="mt-8 text-center">
+        <div id="approvalActions">
+          <button id="approveBtn" class="px-8 py-4 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white rounded-2xl font-semibold transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105">
+            <span class="flex items-center justify-center gap-2">
+              ✅ Approve Report
+            </span>
+          </button>
+        </div>
+        <div id="approvalMessage" class="hidden p-4 rounded-xl font-semibold"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import { getFirestore, collection, query, where, getDocs, getDoc, doc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    // Firebase configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyA5b_4MUunRx37eo1F997sl-zIApV7s120",
+      authDomain: "controller-shift-report.firebaseapp.com",
+      projectId: "controller-shift-report",
+      storageBucket: "controller-shift-report.firebasestorage.app",
+      messagingSenderId: "222722570938",
+      appId: "1:222722570938:web:49dbd717f2bc1fa1626083",
+      measurementId: "G-T0P63LG8JF"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    // Get URL parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    const reportId = urlParams.get('reportId');
+    const token = urlParams.get('token');
+
+    // Authentication state
+    let currentUser = null;
+    let reportData = null;
+    let reviewer = null;
+
+    // UI State Management
+    const states = {
+      loading: document.getElementById('loadingState'),
+      error: document.getElementById('errorState'),
+      authRequired: document.getElementById('authRequiredState'),
+      alreadyApproved: document.getElementById('alreadyApprovedState'),
+      unauthorized: document.getElementById('unauthorizedState'),
+      content: document.getElementById('approvalContent')
+    };
+
+    function showState(stateName) {
+      Object.values(states).forEach(state => state.classList.add('hidden'));
+      states[stateName].classList.remove('hidden');
+    }
+
+    function showMessage(message, type = 'info') {
+      const messageEl = document.getElementById('approvalMessage');
+      messageEl.textContent = message;
+      messageEl.className = `p-4 rounded-xl font-semibold ${type === 'success' ? 'bg-green-100 text-green-700' : type === 'error' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700'}`;
+      messageEl.classList.remove('hidden');
+    }
+
+    // Sign out function
+    async function signOutUser() {
+      try {
+        await signOut(auth);
+        window.location.href = 'login.html';
+      } catch (error) {
+        console.error('Error signing out:', error);
+      }
+    }
+
+    // Check if user is authorized to approve this report
+    function isUserAuthorized(user, reportData) {
+      if (!user || !reportData || !reportData.reviewers) {
+        return false;
+      }
+
+      const userUid = user.uid;
+      const userEmail = user.email;
+
+      // Check if user UID or email matches any of the reviewer UIDs or emails
+      return reportData.reviewers.some(reviewer => 
+        reviewer.uid === userUid || reviewer.email === userEmail
+      );
+    }
+
+    // Load and display report data
+    async function loadReport() {
+      if (!reportId || !token) {
+        showState('error');
+        return;
+      }
+
+      try {
+        // Get the report document directly by ID
+        const reportDocRef = doc(db, 'shiftReports', reportId);
+        const reportDocSnap = await getDoc(reportDocRef);
+        
+        if (!reportDocSnap.exists()) {
+          showState('error');
+          return;
+        }
+        
+        const reportDoc = reportDocSnap.data();
+        const docId = reportDocSnap.id;
+        
+        // Check if this report has the correct token
+        if (!reportDoc.reviewers || !reportDoc.reviewers.some(reviewer => reviewer.token === token)) {
+          showState('error');
+          return;
+        }
+
+        // Check if already approved
+        let reviewer = reportDoc.reviewers.find(r => r.token === token);
+        if (reviewer && reviewer.approved) {
+          showState('alreadyApproved');
+          return;
+        }
+
+        // Store report data for authorization check
+        reportData = reportDoc;
+        reviewer = reviewer;
+
+        // Check authentication and authorization
+        if (!currentUser) {
+          showState('authRequired');
+          return;
+        }
+
+        if (!isUserAuthorized(currentUser, reportData)) {
+          showState('unauthorized');
+          return;
+        }
+
+        // Display the report
+        displayReport(reportDoc, docId, reviewer);
+        showState('content');
+
+      } catch (error) {
+        console.error('Error loading report:', error);
+        console.error('Error code:', error.code);
+        console.error('Error message:', error.message);
+        showState('error');
+      }
+    }
+
+    function displayReport(reportData, docId, reviewer) {
+      const data = reportData.reportData;
+      
+      // Update status banner
+      document.getElementById('reportId').textContent = reportId;
+      document.getElementById('statusText').textContent = `Reviewer: ${reviewer.name}`;
+
+      // Basic information
+      document.getElementById('reportDate').textContent = data.reportDate || 'Not specified';
+      document.getElementById('shiftType').textContent = data.shiftType || 'Not specified';
+      document.getElementById('controller1').textContent = data.controller1 || 'Not specified';
+      document.getElementById('controller2').textContent = data.controller2 || 'Not specified';
+
+      // Logistics summary
+      document.getElementById('startingDestination').textContent = data.startingDestination || 'Not specified';
+      document.getElementById('endingDestination').textContent = data.endingDestination || 'Not specified';
+      document.getElementById('totalTrucks').textContent = data.totalTrucks || '0';
+      document.getElementById('pendingDeliveries').textContent = data.pendingDeliveries || '0';
+      document.getElementById('totalLoads').textContent = data.totalLoads || '0';
+      document.getElementById('loadsDelivered').textContent = data.loadsDelivered || '0';
+      document.getElementById('shiftPerformance').textContent = data.shiftPerformance || 'Not specified';
+
+      // Key highlights
+      document.getElementById('keyHighlights').textContent = data.keyHighlights || 'No highlights provided.';
+
+      // Truck updates
+      if (data.truckUpdates && data.truckUpdates.length > 0) {
+        const container = document.getElementById('truckUpdatesList');
+        data.truckUpdates.forEach(update => {
+          const div = document.createElement('div');
+          div.className = 'p-3 bg-gray-50 rounded-xl text-gray-900';
+          div.textContent = `• ${update}`;
+          container.appendChild(div);
+        });
+        document.getElementById('truckUpdatesSection').classList.remove('hidden');
+      }
+
+      // Breakdowns
+      if (data.breakdowns && data.breakdowns.length > 0) {
+        const container = document.getElementById('breakdownsList');
+        data.breakdowns.forEach(breakdown => {
+          const div = document.createElement('div');
+          div.className = 'p-4 bg-gray-50 rounded-xl border border-gray-200';
+          div.innerHTML = `
+            <div class="grid md:grid-cols-4 gap-3">
+              <div><strong>Truck:</strong> ${breakdown.truckRegNo || 'N/A'}</div>
+              <div><strong>Time:</strong> ${breakdown.timeReported || 'N/A'}</div>
+              <div><strong>Issue:</strong> ${breakdown.issue || 'N/A'}</div>
+              <div><strong>Status:</strong> ${breakdown.status || 'N/A'}</div>
+            </div>
+          `;
+          container.appendChild(div);
+        });
+        document.getElementById('breakdownsSection').classList.remove('hidden');
+      }
+
+      // Phone calls
+      if (data.phoneCalls && data.phoneCalls.length > 0) {
+        const container = document.getElementById('phoneCallsList');
+        data.phoneCalls.forEach(call => {
+          const div = document.createElement('div');
+          div.className = 'p-4 bg-gray-50 rounded-xl border border-gray-200';
+          div.innerHTML = `
+            <div class="grid md:grid-cols-4 gap-3">
+              <div><strong>Driver/Truck:</strong> ${call.driverTruckRegNo || 'N/A'}</div>
+              <div><strong>Rule Violated:</strong> ${call.ruleViolated || 'N/A'}</div>
+              <div><strong>Time:</strong> ${call.timeOfCall || 'N/A'}</div>
+              <div><strong>Summary:</strong> ${call.summary || 'N/A'}</div>
+            </div>
+          `;
+          container.appendChild(div);
+        });
+        document.getElementById('phoneCallsSection').classList.remove('hidden');
+      }
+
+      // Investigations
+      if (data.investigations && data.investigations.length > 0) {
+        const container = document.getElementById('investigationsList');
+        data.investigations.forEach(investigation => {
+          const div = document.createElement('div');
+          div.className = 'p-4 bg-gray-50 rounded-xl border border-gray-200';
+          div.innerHTML = `
+            <div class="grid md:grid-cols-5 gap-3">
+              <div><strong>Truck:</strong> ${investigation.truckRegNo || 'N/A'}</div>
+              <div><strong>Issue:</strong> ${investigation.issueIdentified || 'N/A'}</div>
+              <div><strong>Time/Location:</strong> ${investigation.timeLocation || 'N/A'}</div>
+              <div><strong>Findings:</strong> ${investigation.findings || 'N/A'}</div>
+              <div><strong>Action:</strong> ${investigation.actionTaken || 'N/A'}</div>
+            </div>
+          `;
+          container.appendChild(div);
+        });
+        document.getElementById('investigationsSection').classList.remove('hidden');
+      }
+
+      // Communication log
+      if (data.communicationLog && data.communicationLog.length > 0) {
+        const container = document.getElementById('communicationList');
+        data.communicationLog.forEach(comm => {
+          const div = document.createElement('div');
+          div.className = 'p-4 bg-gray-50 rounded-xl border border-gray-200';
+          div.innerHTML = `
+            <div class="grid md:grid-cols-3 gap-3">
+              <div><strong>Time:</strong> ${comm.time || 'N/A'}</div>
+              <div><strong>Recipient:</strong> ${comm.recipient || 'N/A'}</div>
+              <div><strong>Subject:</strong> ${comm.subject || 'N/A'}</div>
+            </div>
+          `;
+          container.appendChild(div);
+        });
+        document.getElementById('communicationSection').classList.remove('hidden');
+      }
+
+      // Handover information
+      document.getElementById('outstandingIssues').textContent = data.outstandingIssues || 'None';
+      document.getElementById('incomingInfo').textContent = data.incomingInfo || 'None';
+
+      // Reviewers
+      document.getElementById('reviewer1').textContent = data.reviewer1 || 'Not specified';
+      document.getElementById('reviewer2').textContent = data.reviewer2 || 'Not specified';
+
+      // Set up approval actions
+      setupApprovalActions(reportData, docId, reviewer);
+    }
+
+    function setupApprovalActions(reportData, docId, reviewer) {
+      const approveBtn = document.getElementById('approveBtn');
+
+      approveBtn.addEventListener('click', async () => {
+        try {
+          await approveReport(docId, reportData, reviewer);
+        } catch (error) {
+          console.error('Error approving report:', error);
+          showMessage('Error approving report. Please try again.', 'error');
+        }
+      });
+    }
+
+    async function approveReport(docId, reportData, reviewer) {
+      try {
+        console.log('Approving report:', docId, 'for reviewer:', reviewer.name);
+        
+        // Update the reviewer's approval status
+        const updatedReviewers = reportData.reviewers.map(r => 
+          r.token === reviewer.token 
+            ? { ...r, approved: true, approvedAt: new Date() }
+            : r
+        );
+
+        // Check if all reviewers have approved
+        const allApproved = updatedReviewers.every(r => r.approved);
+        console.log('All reviewers approved:', allApproved);
+
+        const updateData = {
+          reviewers: updatedReviewers,
+          status: allApproved ? 'approved' : 'under_review',
+          updatedAt: serverTimestamp()
+        };
+        
+        console.log('Updating with data:', updateData);
+        
+        await updateDoc(doc(db, 'shiftReports', docId), updateData);
+
+        // Update UI
+        document.getElementById('statusIcon').textContent = '✅';
+        document.getElementById('statusText').textContent = 'Approved';
+        document.getElementById('statusBanner').className = 'mb-8 p-4 rounded-xl border-2 border-green-200 bg-green-50';
+        document.getElementById('approvalActions').classList.add('hidden');
+        showMessage('Report approved successfully!', 'success');
+
+        // Show browser notification if supported
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification('Report Approved!', {
+            body: `You have approved the shift report for ${reportData.reportData.reportDate}`,
+            icon: '/favicon.ico'
+          });
+        }
+
+      } catch (error) {
+        console.error('Error approving report:', error);
+        showMessage('Error approving report. Please try again.', 'error');
+      }
+    }
+
+
+    // Authentication state listener
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      console.log('Auth state changed:', user ? user.email : 'No user');
+      
+      if (user) {
+        // User is authenticated, try to load the report
+        loadReport();
+      } else {
+        // User is not authenticated, show auth required
+        showState('authRequired');
+      }
+    });
+
+    // Initialize the page
+    loadReport();
+  </script>
+</body>
+</html>

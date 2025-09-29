@@ -1,0 +1,72 @@
+{"users": [
+{
+  "localId": "3Muhl3b7kjNDct8H9DXZruDeFdM2",
+  "email": "gontle@thinkersafrika.co.za",
+  "emailVerified": false,
+  "passwordHash": "rNMxK6aBsMaNO2a/GnKLHHRC/Tkr6M+XpU5hm0Miv/IWAjTHOEj5NiadyeGirV8ff0y8xOJm0lnz6tIR/qINmQ==",
+  "salt": "9BcFmWylq1K7HA==",
+  "createdAt": "1758033234986",
+  "disabled": false,
+  "providerUserInfo": []
+},
+{
+  "localId": "8Ql3t55HmiQ38pVTPScKwdIuV3B2",
+  "email": "vincent@thinkersafrika.co.za",
+  "emailVerified": false,
+  "passwordHash": "Lcljd+Gz79elt9dmweHxHLQjg7KUGHhpBDJBOHCfPODP74v7Q2XvhLHrCVtBtkFzwK3pDPiKVI1Tk7Z+bR6guQ==",
+  "salt": "4ZbyS142e3Ap7w==",
+  "createdAt": "1758079426578",
+  "disabled": false,
+  "providerUserInfo": []
+},
+{
+  "localId": "A400Qw2Fdhc1nyLIV44NSY6VzYu2",
+  "email": "matshidiso@thinkersafrika.co.za",
+  "emailVerified": false,
+  "passwordHash": "CSmFg445bP9FOxBZjrnbDMn/zwgHLwOdANzY/ONMSVDRUm227Ym3iiJesgHl+sZyMekhBOOpi7hdH/82S7afNA==",
+  "salt": "in+51p4HFi57pQ==",
+  "createdAt": "1758033211453",
+  "disabled": false,
+  "providerUserInfo": []
+},
+{
+  "localId": "PHDpHZrwKVbGZ06Zxvd6ecvQZmF2",
+  "email": "keamogetswe@thinkersafrika.co.za",
+  "emailVerified": false,
+  "passwordHash": "+UGM9AFZkoFfyZllTWaOYqTdp4O2GSOiTuaO3Zg8v6Ajcb58BiFIDH7HolGwivFMqXu/Jf62qasHiDe9nLb0SA==",
+  "salt": "sYht9ta4CK1uug==",
+  "lastSignedInAt": "1758081094992",
+  "createdAt": "1758033143272",
+  "disabled": false,
+  "providerUserInfo": []
+},
+{
+  "localId": "k6uYcbEkzOb1cWIBIiiAPpA2AJv1",
+  "email": "kabelo@thinkersafrika.co.za",
+  "emailVerified": false,
+  "passwordHash": "JG5feTiAlVTo32U+WySFZvytoyUt2BRjVV55edieS3HtGlYLR3WBMFnylCxcKBrPT2y4posRkEbz1lU9U84lOg==",
+  "salt": "g1HBt+pgt8JXBA==",
+  "createdAt": "1758033254112",
+  "disabled": false,
+  "providerUserInfo": []
+},
+{
+  "localId": "zHmTqTZYlVWm4PjG2UQ5QQEPXqJ2",
+  "email": "john@thinkersafrika.co.za",
+  "emailVerified": false,
+  "passwordHash": "ZSy6icudRaVFeINPep8SitioMS8KXuNk7tyjxKLUk1hNvnoUz2aFfbJegG5dUkzm+M/IMaSvgHD1nwTQuPS3kA==",
+  "salt": "BZ83pvWLYgcCTA==",
+  "createdAt": "1758033183934",
+  "disabled": false,
+  "providerUserInfo": []
+},
+{
+  "localId": "zaPj8WstN1TvZUIyjQ30BqZ0lq33",
+  "email": "sipho@thinkersafrika.co.za",
+  "emailVerified": false,
+  "passwordHash": "xRMCFn+NQ5eI1j0rx9It5bK7olWaa9LA40fcsmcnLj4S8jzQBYbTqTooyoBGBtgksuzyWyB9cGB17Vc8RfaSOA==",
+  "salt": "TvJLkL+oMekezQ==",
+  "createdAt": "1758033164786",
+  "disabled": false,
+  "providerUserInfo": []
+}]}

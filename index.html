@@ -1,0 +1,1141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Controller Shift Report — Refactor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.14/jspdf.plugin.autotable.min.js"></script>
+  <style>body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial}</style>
+</head>
+<body class="bg-gray-100 p-6">
+
+<!-- Login Screen -->
+<div id="loginScreen" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100">
+  <div class="max-w-md w-full bg-white rounded-2xl shadow-2xl p-8 border border-gray-100">
+    <div class="text-center mb-8">
+      <div class="w-24 h-24 mx-auto mb-6 rounded-2xl overflow-hidden shadow-lg">
+        <img src="ThinkersAfrica_Logo.jpeg" alt="ThinkersAfrica Logo" class="w-full h-full object-cover">
+      </div>
+      <h1 class="text-3xl font-bold text-gray-900 mb-2">Thinkers Afrika (Pty) Ltd</h1>
+      <p class="text-gray-600 text-lg">Controller Shift Report System</p>
+    </div>
+    
+    <div id="message-box" class="hidden p-4 rounded-xl mb-6 font-semibold"></div>
+    
+    <form id="loginForm" class="space-y-6">
+      <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-2">Email Address</label>
+        <input id="emailInput" type="email" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" placeholder="Enter your work email" required />
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-2">Password</label>
+        <input id="passwordInput" type="password" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" placeholder="Enter your password" required />
+      </div>
+      <button id="loginBtn" type="submit" class="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200 transform hover:scale-105 shadow-lg">
+        Sign In
+      </button>
+    </form>
+    
+    <div id="authStatus" class="text-center text-sm text-gray-600 mt-6">Please sign in to access the system</div>
+  </div>
+</div>
+
+<!-- Main Application (hidden initially) -->
+<div id="mainApp" class="max-w-6xl mx-auto bg-white rounded-2xl shadow-2xl p-8 md:p-12 hidden border border-gray-100">
+  <header class="flex items-center justify-between mb-8">
+    <div class="flex items-center space-x-6">
+      <div class="w-16 h-16 rounded-2xl overflow-hidden shadow-lg">
+        <img src="ThinkersAfrica_Logo.jpeg" alt="ThinkersAfrica Logo" class="w-full h-full object-cover">
+      </div>
+      <div>
+        <h1 class="text-3xl font-bold text-gray-900">Thinkers Afrika (Pty) Ltd</h1>
+        <p class="text-lg text-gray-600">Controller Shift Report</p>
+      </div>
+    </div>
+    <div class="text-right">
+      <div id="userInfo" class="text-sm text-gray-600 mb-3 font-medium"></div>
+      <div class="flex space-x-3">
+        <button id="logoutBtn" class="py-2 px-4 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-semibold transition-all duration-200 transform hover:scale-105 shadow-md">Logout</button>
+      </div>
+      <div id="reportControls" class="mt-4 hidden">
+        <div class="flex space-x-2">
+          <input id="reportNameInput" class="px-4 py-2 rounded-l-xl border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Report name (optional)" />
+          <button id="saveReportBtn" class="py-2 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-r-xl text-sm font-semibold transition-all duration-200">Save</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Saved reports list (compact cards) -->
+    <section class="mb-8">
+      <h2 class="text-2xl font-bold text-gray-900 mb-4">Saved Reports</h2>
+      <div id="savedReportsList" class="grid gap-4 md:grid-cols-2 lg:grid-cols-3"></div>
+    </section>
+
+    <form id="reportForm" class="space-y-8">
+      <section class="grid md:grid-cols-2 gap-6">
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Date</label>
+          <input id="reportDate" type="date" class="w-full p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" required />
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Shift</label>
+          <select id="shiftType" class="w-full p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" required>
+            <option value="">Select Shift</option>
+            <option>Day Shift (06:00 - 18:00)</option>
+            <option>Night Shift (18:00 - 06:00)</option>
+          </select>
+        </div>
+
+        <div class="col-span-2">
+          <label class="block text-sm font-semibold text-gray-700 mb-2">On-duty Controllers</label>
+          <div class="grid md:grid-cols-2 gap-4">
+            <select id="controller1" class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" required>
+              <option value="">Select Controller</option>
+              <option>Kabelo Tshabalala</option>
+              <option>Sipho Mahlinza</option>
+              <option>Keamogetswe Maripane</option>
+              <option>Gontle Ditibane</option>
+              <option>John Macharaga</option>
+              <option>Matshidiso Maake</option>
+            </select>
+            <select id="controller2" class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" required>
+              <option value="">Select Controller</option>
+              <option>Kabelo Tshabalala</option>
+              <option>Sipho Mahlinza</option>
+              <option>Keamogetswe Maripane</option>
+              <option>Gontle Ditibane</option>
+              <option>John Macharaga</option>
+              <option>Matshidiso Maake</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid md:grid-cols-3 gap-6">
+         <div class="grid md:grid-cols-2 gap-4 col-span-2">
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">Loading Point</label>
+            <input id="startingDestination" type="text" class="w-full p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" required />
+          </div>
+          <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">Offloading Point</label>
+            <input id="endingDestination" type="text" class="w-full p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" required />
+          </div>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Total Trucks Scheduled</label>
+          <input id="totalTrucks" type="number" min="0" class="w-full p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" required />
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Pending Deliveries</label>
+          <input id="pendingDeliveries" type="number" min="0" class="w-full p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" required />
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Total Loads Dispatched</label>
+          <input id="totalLoads" type="number" min="0" class="w-full p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" required />
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Total Loads Delivered</label>
+          <input id="loadsDelivered" type="number" min="0" class="w-full p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-gray-50" required />
+        </div>
+
+      
+
+        <div class="md:col-span-2">
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Overall Shift Performance</label>
+          <select id="shiftPerformance" class="w-full p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" required>
+            <option value="">Select Performance</option>
+            <option>Smooth</option>
+            <option>Moderate Delays</option>
+            <option>Challenging</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-3">
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Key Highlights / Observations</label>
+          <textarea id="keyHighlights" rows="3" class="w-full p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" required></textarea>
+        </div>
+      </section>
+
+      <!-- Truck updates (templates) -->
+      <section class="bg-gray-50 p-6 rounded-2xl">
+        <h3 class="text-xl font-bold text-gray-900 mb-4">Truck Updates & Logistics Flow</h3>
+        <div id="truckUpdatesContainer" class="space-y-3"></div>
+        <div class="flex space-x-3 mt-4">
+          <button id="addTruckUpdate" type="button" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 shadow-md">Add Update</button>
+        </div>
+      </section>
+
+      <!-- Incidents -->
+      <section class="grid md:grid-cols-3 gap-6">
+        <div class="md:col-span-3 bg-red-50 p-6 rounded-2xl">
+          <h3 class="text-xl font-bold text-gray-900 mb-4">Breakdowns Reported</h3>
+          <div id="breakdownsContainer" class="space-y-4"></div>
+          <button id="addBreakdown" type="button" class="mt-4 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 shadow-md">Add Breakdown</button>
+        </div>
+
+        <div class="md:col-span-3 bg-yellow-50 p-6 rounded-2xl">
+          <h3 class="text-xl font-bold text-gray-900 mb-4">Documentation of Phone Calls for Non-Adherence</h3>
+          <div id="phoneCallsContainer" class="space-y-4"></div>
+          <button id="addPhoneCall" type="button" class="mt-4 px-4 py-2 bg-yellow-600 hover:bg-yellow-700 text-white rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 shadow-md">Add Phone Call</button>
+        </div>
+
+        <div class="md:col-span-3 bg-purple-50 p-6 rounded-2xl">
+          <h3 class="text-xl font-bold text-gray-900 mb-4">Investigation Findings</h3>
+          <div id="investigationsContainer" class="space-y-4"></div>
+          <button id="addInvestigation" type="button" class="mt-4 px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 shadow-md">Add Investigation</button>
+        </div>
+      </section>
+
+      <!-- Communication log -->
+      <section class="bg-green-50 p-6 rounded-2xl">
+        <h3 class="text-xl font-bold text-gray-900 mb-4">Communication Log</h3>
+        <div id="communicationLogContainer" class="space-y-4"></div>
+        <button id="addCommunication" type="button" class="mt-4 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 shadow-md">Add Communication</button>
+      </section>
+
+      <!-- Handover & Declaration -->
+      <section class="grid md:grid-cols-2 gap-6">
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Outstanding Issues / Follow-ups</label>
+          <textarea id="outstandingIssues" rows="3" class="w-full p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" required></textarea>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Key Information for Incoming Shift</label>
+          <textarea id="incomingInfo" rows="3" class="w-full p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" required></textarea>
+        </div>
+        <div class="md:col-span-2 bg-blue-50 p-6 rounded-2xl">
+          <div class="flex items-start mb-6">
+            <input id="declarationCheckbox" type="checkbox" class="mt-1 w-5 h-5 text-blue-600 rounded focus:ring-blue-500" required />
+            <label class="ml-3 text-gray-700"><strong>Declaration:</strong> We certify that the information contained in this shift report is accurate and complete to the best of our knowledge.</label>
+          </div>
+          <div>
+            <label class="block text-lg font-bold text-gray-900 mb-4">Report Reviewers</label>
+            <div class="grid md:grid-cols-2 gap-4">
+              <select id="reviewer1" class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" required>
+                <option value="">Select Primary Reviewer</option>
+                <option value="keamogetswe@thinkersafrika.co.za">Keamogetswe Maripane</option>
+                <option value="sipho@thinkersafrika.co.za">Sipho Mahlinza</option>
+                <option value="john@thinkersafrika.co.za">John Macharaga</option>
+                <option value="matshidiso@thinkersafrika.co.za">Matshidiso Maake</option>
+                <option value="kabelo@thinkersafrika.co.za">Kabelo Tshabalala</option>
+              </select>
+              <select id="reviewer2" class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200">
+                <option value="">Select Secondary Reviewer (Optional)</option>
+                <option value="keamogetswe@thinkersafrika.co.za">Keamogetswe Maripane</option>
+                <option value="sipho@thinkersafrika.co.za">Sipho Mahlinza</option>
+                <option value="john@thinkersafrika.co.za">John Macharaga</option>
+                <option value="matshidiso@thinkersafrika.co.za">Matshidiso Maake</option>
+                <option value="kabelo@thinkersafrika.co.za">Kabelo Tshabalala</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="text-center pt-8 space-y-4">
+        <button id="generatePdfBtn" type="button" class="w-full md:w-1/3 py-3 px-6 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 shadow-lg" style="display: none;">Generate PDF Report</button>
+        <button id="sendForReviewBtn" type="button" class="w-full md:w-1/3 py-3 px-6 bg-green-600 hover:bg-green-700 text-white rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 shadow-lg" disabled>Send for Review</button>
+      </div>
+    </form>
+  </main>
+</div>
+
+
+<!-- TEMPLATES -->
+<template id="truckUpdateTemplate">
+  <div class="flex items-start space-x-3">
+    <input type="text" class="flex-1 p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" placeholder="(HH:MM) - Status" />
+    <button class="remove-btn px-3 py-2 bg-red-500 hover:bg-red-600 text-white rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 shadow-md">-</button>
+  </div>
+</template>
+
+<template id="breakdownTemplate">
+  <div class="grid md:grid-cols-4 gap-3 p-4 border border-gray-200 rounded-xl items-end bg-white shadow-sm">
+    <input placeholder="Truck Reg No." class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" />
+    <input placeholder="Time Reported (HH:MM)" class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" />
+    <input placeholder="Issue" class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" />
+    <input placeholder="Status/Resolution" class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" />
+    <button class="remove-btn md:col-span-4 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 shadow-md">Remove</button>
+  </div>
+</template>
+
+<template id="phoneCallTemplate">
+  <div class="grid md:grid-cols-4 gap-3 p-4 border border-gray-200 rounded-xl items-end bg-white shadow-sm">
+    <input placeholder="Driver/Truck Reg No." class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" />
+    <input placeholder="Rule Violated" class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" />
+    <input placeholder="Time of Call (HH:MM)" class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" />
+    <input placeholder="Summary" class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" />
+    <button class="remove-btn md:col-span-4 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 shadow-md">Remove</button>
+  </div>
+</template>
+
+<template id="investigationTemplate">
+  <div class="grid md:grid-cols-5 gap-3 p-4 border border-gray-200 rounded-xl items-end bg-white shadow-sm">
+    <input placeholder="Truck Reg No." class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" />
+    <input placeholder="Issue Identified" class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" />
+    <input placeholder="Time/Location" class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" />
+    <input placeholder="Findings" class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" />
+    <input placeholder="Action Taken" class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" />
+    <button class="remove-btn md:col-span-5 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 shadow-md">Remove</button>
+  </div>
+</template>
+
+<template id="communicationTemplate">
+  <div class="grid md:grid-cols-3 gap-3 p-4 border border-gray-200 rounded-xl items-end bg-white shadow-sm">
+    <input placeholder="Time (HH:MM)" class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" />
+    <input placeholder="Recipient" class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" />
+    <input placeholder="Subject/Purpose" class="p-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" />
+    <button class="remove-btn md:col-span-3 px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-xl font-semibold transition-all duration-200 transform hover:scale-105 shadow-md">Remove</button>
+  </div>
+</template>
+
+<script type="module">
+// Single-file modular refactor: services implemented as classes
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+import { getFirestore, collection, addDoc, doc, getDoc, getDocs, deleteDoc, onSnapshot, query, orderBy, where, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+// ----- Configuration (replace these as needed) -----
+const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
+  apiKey: "AIzaSyA5b_4MUunRx37eo1F997sl-zIApV7s120",
+  authDomain: "controller-shift-report.firebaseapp.com",
+  projectId: "controller-shift-report",
+  storageBucket: "controller-shift-report.firebasestorage.app",
+  messagingSenderId: "222722570938",
+  appId: "1:222722570938:web:49dbd717f2bc1fa1626083",
+  measurementId: "G-T0P63LG8JF"
+};
+const allowedEmails = [
+  'Keamogetswe@thinkersafrika.co.za',
+  'keamogetswe@thinkersafrika.co.za',
+  'Sipho@thinkersafrika.co.za',
+  'sipho@thinkersafrika.co.za',
+  'John@thinkersafrika.co.za',
+  'john@thinkersafrika.co.za',
+  'Matshidiso@thinkersafrika.co.za',
+  'matshidiso@thinkersafrika.co.za',
+  'Kabelo@thinkersafrika.co.za',
+  'kabelo@thinkersafrika.co.za',
+  'vincent@thinkersafrika.co.za',
+  'Vincent@thinkersafrika.co.za'
+];
+const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+// --------------------------------------------------
+
+// Utility: show message
+class UIService {
+  constructor() { this.messageBox = document.getElementById('message-box'); }
+  show(message, type='info'){
+    this.messageBox.style.display = 'block';
+    this.messageBox.textContent = message;
+    const classes = {
+      success: 'bg-green-100 text-green-700',
+      error: 'bg-red-100 text-red-700',
+      info: 'bg-blue-100 text-blue-700'
+    };
+    this.messageBox.className = `p-3 rounded mb-4 font-semibold ${classes[type]||classes.info}`;
+    clearTimeout(this._hideTimer);
+    this._hideTimer = setTimeout(()=> this.messageBox.style.display='none', 6000);
+  }
+}
+
+// Firebase wrapper
+class FirebaseService {
+  constructor(){
+    this.app = null; this.db = null; this.auth = null; this.userId = null;
+    this.ui = new UIService();
+    this.init();
+  }
+  init(){
+    try{
+      this.app = initializeApp(firebaseConfig);
+      this.db = getFirestore(this.app);
+      this.auth = getAuth(this.app);
+
+      onAuthStateChanged(this.auth, async (user)=>{
+        if(user){
+          // Check if user email is in allowed list (case-insensitive)
+          const userEmailLower = user.email.toLowerCase();
+          const isAllowed = allowedEmails.some(email => email.toLowerCase() === userEmailLower);
+          if(!isAllowed){
+            await signOut(this.auth);
+            this.ui.show('Access denied. Only authorized emails can access this system.', 'error');
+            return;
+          }
+          
+          this.userId = user.uid;
+          
+          // Hide login screen and show main app
+          document.getElementById('loginScreen').classList.add('hidden');
+          document.getElementById('mainApp').classList.remove('hidden');
+          document.body.className = 'bg-gray-100 p-6';
+          
+          // Update user info
+          document.getElementById('userInfo').textContent = `Signed in as: ${user.email}`;
+          document.getElementById('reportControls').classList.remove('hidden');
+          document.getElementById('sendForReviewBtn').disabled = false;
+          
+          this.ui.show('Authenticated successfully', 'success');
+          this.startReportsListener();
+          
+          // Request notification permission
+          if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+          }
+        } else {
+          this.userId = null;
+          
+          // Show login screen and hide main app
+          document.getElementById('loginScreen').classList.remove('hidden');
+          document.getElementById('mainApp').classList.add('hidden');
+          document.body.className = 'bg-gray-100';
+          
+          // Clear message box if it's in the login screen
+          const messageBox = document.getElementById('message-box');
+          if (messageBox) {
+            messageBox.classList.add('hidden');
+          }
+          
+          document.getElementById('authStatus').textContent = 'Please sign in to access the system';
+          document.getElementById('savedReportsList').innerHTML = '';
+        }
+      });
+    }catch(err){
+      console.error('Firebase init error', err);
+      this.ui.show('Firebase initialization error: '+err.message, 'error');
+    }
+  }
+
+  async login(email, password) {
+    try {
+      // Check if email is authorized (case-insensitive)
+      const emailLower = email.toLowerCase();
+      const isAllowed = allowedEmails.some(allowedEmail => allowedEmail.toLowerCase() === emailLower);
+      if (!isAllowed) {
+        throw new Error('Email not authorized for this system');
+      }
+      await signInWithEmailAndPassword(this.auth, email, password);
+    } catch (err) {
+      console.error('Login error', err);
+      this.ui.show('Login failed: ' + err.message, 'error');
+      throw err;
+    }
+  }
+
+  async logout() {
+    try {
+      await signOut(this.auth);
+      this.ui.show('Logged out successfully', 'info');
+    } catch (err) {
+      console.error('Logout error', err);
+      this.ui.show('Logout failed: ' + err.message, 'error');
+    }
+  }
+
+  reportsCollectionRef(){
+    return collection(this.db, `artifacts/${appId}/users/${this.userId}/reports`);
+  }
+
+  async saveReport(reportData){
+    if(!this.userId) throw new Error('User not authenticated');
+    const payload = {
+      ...reportData,
+      status: reportData.status || 'draft', // Add status field with default 'draft'
+      updatedAt: serverTimestamp(),
+      createdAt: reportData.createdAt || serverTimestamp()
+    };
+    return await addDoc(this.reportsCollectionRef(), payload);
+  }
+
+  startReportsListener(){
+    const listEl = document.getElementById('savedReportsList');
+    const q = query(this.reportsCollectionRef(), orderBy('createdAt', 'desc'));
+    
+    // Track previous statuses to detect changes
+    this.previousStatuses = this.previousStatuses || new Map();
+    
+    onSnapshot(q, (snap)=>{
+      listEl.innerHTML = '';
+      snap.forEach(docSnap => {
+        const data = docSnap.data();
+        const reportId = docSnap.id;
+        const currentStatus = data.status || 'draft';
+        const previousStatus = this.previousStatuses.get(reportId);
+        
+        // Check if status changed from pending to approved
+        if (previousStatus === 'pending' && currentStatus === 'approved') {
+          // Show approval notification
+          this.ui.show(`🎉 Report "${data.name || 'Unnamed'}" has been APPROVED! Generating PDF...`, 'success');
+          
+          // Auto-generate PDF after a short delay
+          setTimeout(() => {
+            this.generatePDF(data);
+          }, 2000);
+          
+          // Show browser notification if supported
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('Report Approved!', {
+              body: `Your report "${data.name || 'Unnamed'}" has been approved and PDF is being generated.`,
+              icon: '/favicon.ico'
+            });
+          }
+        }
+        
+        // Update the status tracking
+        this.previousStatuses.set(reportId, currentStatus);
+        
+        const card = document.createElement('div');
+        card.className = 'p-4 border border-gray-200 rounded-xl bg-white shadow-sm hover:shadow-md transition-all duration-200 flex items-center justify-between';
+        const left = document.createElement('div');
+        const statusColor = data.status === 'approved' ? 'text-green-600' : data.status === 'pending' ? 'text-yellow-600' : 'text-gray-500';
+        const statusIcon = data.status === 'approved' ? '✅' : data.status === 'pending' ? '⏳' : '📝';
+        left.innerHTML = `<div class="font-bold text-gray-900">${data.name||'(Unnamed)'} </div><div class="text-sm text-gray-600 mt-1">${data.reportDate||''} • ${data.shiftType||''}</div><div class="text-sm ${statusColor} font-semibold mt-1">${statusIcon} Status: ${data.status||'draft'}</div>`;
+        const actions = document.createElement('div');
+        actions.className='flex space-x-2';
+        const loadBtn = document.createElement('button'); loadBtn.textContent='Load'; loadBtn.className='px-3 py-2 bg-green-500 hover:bg-green-600 text-white rounded-xl text-sm font-semibold transition-all duration-200 transform hover:scale-105 shadow-md';
+        const delBtn = document.createElement('button'); delBtn.textContent='Delete'; delBtn.className='px-3 py-2 bg-red-500 hover:bg-red-600 text-white rounded-xl text-sm font-semibold transition-all duration-200 transform hover:scale-105 shadow-md';
+        
+        // Add PDF button for approved reports
+        if (data.status === 'approved') {
+          const pdfBtn = document.createElement('button'); 
+          pdfBtn.textContent='PDF'; 
+          pdfBtn.className='px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-xl text-sm font-semibold transition-all duration-200 transform hover:scale-105 shadow-md';
+          pdfBtn.addEventListener('click', ()=> this.generatePDF(data));
+          actions.appendChild(pdfBtn);
+        }
+        
+        // Check if this is the currently loaded report and update PDF button accordingly
+        const currentFormData = FormService.getFormData();
+        if (currentFormData.reportDate === data.reportDate) {
+          const generatePdfBtn = document.getElementById('generatePdfBtn');
+            // PDF button always visible/enabled
+        }
+        
+        loadBtn.addEventListener('click', ()=> this.loadReport(docSnap.id));
+        delBtn.addEventListener('click', ()=> this.deleteReport(docSnap.id));
+        actions.appendChild(loadBtn); actions.appendChild(delBtn);
+        card.appendChild(left); card.appendChild(actions);
+        listEl.appendChild(card);
+      });
+    }, err=>{
+      console.error('Snapshot error', err);
+      this.ui.show('Error loading saved reports', 'error');
+    });
+  }
+
+  async loadReport(reportId){
+    try{
+      const ref = doc(this.db, `artifacts/${appId}/users/${this.userId}/reports`, reportId);
+      const snap = await getDoc(ref);
+      if(!snap.exists()) { this.ui.show('Report not found', 'error'); return; }
+      const data = snap.data();
+      FormService.setFormData(data);
+      
+      // Check if this report is approved and show/hide PDF button accordingly
+      const generatePdfBtn = document.getElementById('generatePdfBtn');
+        // PDF button always visible/enabled
+      
+      this.ui.show('Report loaded', 'success');
+    }catch(err){ console.error(err); this.ui.show('Error loading report', 'error'); }
+  }
+
+  async deleteReport(reportId){
+    try{
+      await deleteDoc(doc(this.db, `artifacts/${appId}/users/${this.userId}/reports`, reportId));
+      this.ui.show('Report deleted', 'success');
+    }catch(err){ console.error(err); this.ui.show('Error deleting report', 'error'); }
+  }
+
+  generatePDF(reportData) {
+    // Use the global pdfService instance to generate PDF
+    if (window.pdfService) {
+      window.pdfService.generatePDF(reportData);
+    } else {
+      console.error('PDF Service not available');
+      this.ui.show('PDF generation service not available', 'error');
+    }
+  }
+}
+
+// Form handling service (singleton)
+class FormServiceClass {
+  constructor(){
+    // references
+    this.form = document.getElementById('reportForm');
+    // containers
+    this.containers = {
+      truckUpdates: document.getElementById('truckUpdatesContainer'),
+      breakdowns: document.getElementById('breakdownsContainer'),
+      phoneCalls: document.getElementById('phoneCallsContainer'),
+      investigations: document.getElementById('investigationsContainer'),
+      communicationLog: document.getElementById('communicationLogContainer')
+    };
+    this.templates = {
+      truckUpdate: document.getElementById('truckUpdateTemplate'),
+      breakdown: document.getElementById('breakdownTemplate'),
+      phoneCall: document.getElementById('phoneCallTemplate'),
+      investigation: document.getElementById('investigationTemplate'),
+      communication: document.getElementById('communicationTemplate')
+    };
+    this.initDefaults();
+  }
+
+  initDefaults(){
+    // add one default truck update
+    if(this.containers.truckUpdates.children.length===0) this.addTruckUpdate();
+  }
+
+  // --- adders ---
+  addTruckUpdate(text=''){
+    const node = this.templates.truckUpdate.content.cloneNode(true);
+    const input = node.querySelector('input'); input.value = text;
+    const btn = node.querySelector('.remove-btn'); btn.addEventListener('click', e=> e.target.closest('div').remove());
+    this.containers.truckUpdates.appendChild(node);
+  }
+  addBreakdown(item={}){
+    const node = this.templates.breakdown.content.cloneNode(true);
+    const inputs = node.querySelectorAll('input');
+    inputs[0].value = item.truckRegNo||'';
+    inputs[1].value = item.timeReported||'';
+    inputs[2].value = item.issue||'';
+    inputs[3].value = item.status||'';
+    node.querySelector('.remove-btn').addEventListener('click', e=> e.target.closest('.grid').remove());
+    this.containers.breakdowns.appendChild(node);
+  }
+  addPhoneCall(item={}){
+    const node = this.templates.phoneCall.content.cloneNode(true);
+    const inputs = node.querySelectorAll('input');
+    inputs[0].value = item.driverTruckRegNo||'';
+    inputs[1].value = item.ruleViolated||'';
+    inputs[2].value = item.timeOfCall||'';
+    inputs[3].value = item.summary||'';
+    node.querySelector('.remove-btn').addEventListener('click', e=> e.target.closest('.grid').remove());
+    this.containers.phoneCalls.appendChild(node);
+  }
+  addInvestigation(item={}){
+    const node = this.templates.investigation.content.cloneNode(true);
+    const inputs = node.querySelectorAll('input');
+    inputs[0].value = item.truckRegNo||'';
+    inputs[1].value = item.issueIdentified||'';
+    inputs[2].value = item.timeLocation||'';
+    inputs[3].value = item.findings||'';
+    inputs[4].value = item.actionTaken||'';
+    node.querySelector('.remove-btn').addEventListener('click', e=> e.target.closest('.grid').remove());
+    this.containers.investigations.appendChild(node);
+  }
+  addCommunication(item={}){
+    const node = this.templates.communication.content.cloneNode(true);
+    const inputs = node.querySelectorAll('input');
+    inputs[0].value = item.time||'';
+    inputs[1].value = item.recipient||'';
+    inputs[2].value = item.subject||'';
+    node.querySelector('.remove-btn').addEventListener('click', e=> e.target.closest('.grid').remove());
+    this.containers.communicationLog.appendChild(node);
+  }
+
+  // read form, cleaning empty rows
+  getFormData(){
+    const getVal = id => document.getElementById(id)?.value || '';
+    
+    const truckUpdates = Array.from(this.containers.truckUpdates.querySelectorAll('input'))
+      .map(i=>i.value.trim()).filter(v=>v);
+
+    const breakdowns = Array.from(this.containers.breakdowns.querySelectorAll('.grid'))
+      .map(div=>Array.from(div.querySelectorAll('input')).map(i=>i.value.trim()))
+      .filter(arr=>arr.some(v=>v))
+      .map(arr=>({truckRegNo:arr[0], timeReported:arr[1], issue:arr[2], status:arr[3]}));
+
+    const phoneCalls = Array.from(this.containers.phoneCalls.querySelectorAll('.grid'))
+      .map(div=>Array.from(div.querySelectorAll('input')).map(i=>i.value.trim()))
+      .filter(arr=>arr.some(v=>v))
+      .map(arr=>({driverTruckRegNo:arr[0], ruleViolated:arr[1], timeOfCall:arr[2], summary:arr[3]}));
+
+    const investigations = Array.from(this.containers.investigations.querySelectorAll('.grid'))
+      .map(div=>Array.from(div.querySelectorAll('input')).map(i=>i.value.trim()))
+      .filter(arr=>arr.some(v=>v))
+      .map(arr=>({truckRegNo:arr[0], issueIdentified:arr[1], timeLocation:arr[2], findings:arr[3], actionTaken:arr[4]}));
+
+    const communicationLog = Array.from(this.containers.communicationLog.querySelectorAll('.grid'))
+      .map(div=>Array.from(div.querySelectorAll('input')).map(i=>i.value.trim()))
+      .filter(arr=>arr.some(v=>v))
+      .map(arr=>({time:arr[0], recipient:arr[1], subject:arr[2]}));
+
+    return {
+      reportDate: getVal('reportDate'),
+      shiftType: getVal('shiftType'),
+      controller1: getVal('controller1'),
+      controller2: getVal('controller2'),
+      startingDestination: getVal('startingDestination'),
+      endingDestination: getVal('endingDestination'),
+      totalTrucks: getVal('totalTrucks'),
+      totalLoads: getVal('totalLoads'),
+      loadsDelivered: getVal('loadsDelivered'),
+      pendingDeliveries: getVal('pendingDeliveries'),
+      shiftPerformance: getVal('shiftPerformance'),
+      keyHighlights: getVal('keyHighlights'),
+      truckUpdates, breakdowns, phoneCalls, investigations, communicationLog,
+      outstandingIssues: getVal('outstandingIssues'),
+      incomingInfo: getVal('incomingInfo'),
+      reviewer1: getVal('reviewer1'), reviewer2: getVal('reviewer2')
+    };
+  }
+
+  // populate the form given saved data
+  setFormData(data){
+    const setVal = (id, val='')=> { const el=document.getElementById(id); if(el) el.value = val; };
+    setVal('reportDate', data.reportDate||'');
+    setVal('shiftType', data.shiftType||'');
+    setVal('controller1', data.controller1||'');
+    setVal('controller2', data.controller2||'');
+    setVal('startingDestination', data.startingDestination || '');
+    setVal('endingDestination', data.endingDestination || '');
+    setVal('totalTrucks', data.totalTrucks||'');
+    setVal('totalLoads', data.totalLoads||'');
+    setVal('loadsDelivered', data.loadsDelivered||'');
+    setVal('pendingDeliveries', data.pendingDeliveries||'');
+    setVal('shiftPerformance', data.shiftPerformance||'');
+    setVal('keyHighlights', data.keyHighlights||'');
+    setVal('outstandingIssues', data.outstandingIssues||'');
+    setVal('incomingInfo', data.incomingInfo||'');
+    setVal('reviewer1', data.reviewer1||'');
+    setVal('reviewer2', data.reviewer2||'');
+
+    // clear dynamic
+    this.containers.truckUpdates.innerHTML='';
+    this.containers.breakdowns.innerHTML='';
+    this.containers.phoneCalls.innerHTML='';
+    this.containers.investigations.innerHTML='';
+    this.containers.communicationLog.innerHTML='';
+
+    (data.truckUpdates||[]).forEach(t => this.addTruckUpdate(t));
+    (data.breakdowns||[]).forEach(b => this.addBreakdown(b));
+    (data.phoneCalls||[]).forEach(p => this.addPhoneCall(p));
+    (data.investigations||[]).forEach(i => this.addInvestigation(i));
+    (data.communicationLog||[]).forEach(c => this.addCommunication(c));
+  }
+}
+
+const FormService = new FormServiceClass();
+
+// PDF generation service
+class PDFService {
+  constructor() {
+    this.logoDataUrl = 'ThinkersAfrica_Logo.jpeg';
+  }
+
+  // load logo once, convert to base64 and store
+  async setLogo(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = "Anonymous";
+      img.src = url;
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        this.logoDataUrl = canvas.toDataURL("image/jpeg");
+        resolve(this.logoDataUrl);
+      };
+      img.onerror = reject;
+    });
+  }
+
+  async generatePDF(formData) {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: "pt", format: "a4" });
+    const margin = 40;
+    const lineHeight = 12;
+    const marginLeft = 40;   // left padding
+// --- Header with Centered Logo + Text side by side ---
+const imgWidth = 80, imgHeight = 80;
+const gap = 20; // space between logo and text
+let y = 60;
+
+// Measure the text width
+doc.setFontSize(16);
+doc.setFont("helvetica", "bold");
+const company = "Thinkers Afrika (Pty) Ltd";
+const report = "Controller Shift Report";
+const companyWidth = doc.getTextWidth(company);
+const reportWidth = doc.getTextWidth(report);
+
+// pick the widest line
+const textBlockWidth = Math.max(companyWidth, reportWidth);
+const totalBlockWidth = imgWidth + gap + textBlockWidth;
+
+// calculate starting X so the whole block is centered
+const pageWidth = doc.internal.pageSize.width;
+const startX = (pageWidth - totalBlockWidth) / 2;
+
+// --- Draw logo ---
+if (this.logoDataUrl) {
+  doc.addImage(this.logoDataUrl, "JPEG", startX, y, imgWidth, imgHeight);
+} else {
+  doc.rect(startX, y, imgWidth, imgHeight);
+  doc.setFontSize(10);
+  doc.text("LOGO", startX + imgWidth / 2, y + imgHeight / 2 + 3, { align: "center" });
+}
+
+// --- Draw text ---
+const textX = startX + imgWidth + gap;
+let textY = y + 25; // vertical alignment
+
+doc.setFontSize(16);
+doc.setFont("helvetica", "bold");
+doc.text(company, textX, textY);
+
+doc.setFontSize(13);
+textY += 25;
+doc.text(report, textX, textY);
+
+// move Y down for rest of report
+y = y + imgHeight + 30;
+
+ // move Y down for the rest of the report
+    // ... keep the rest of your tables and sections unchanged ...
+    // (meta, summary, highlights, trucks, breakdowns, etc.)
+    // ---
+     // meta table
+    const meta = [
+      ['Date', formData.reportDate||'Not specified'],
+      ['Shift', formData.shiftType||'Not specified'],
+      ['On-duty Controller 1', formData.controller1||'Not specified'],
+      ['On-duty Controller 2', formData.controller2||'Not specified']
+    ];
+    doc.autoTable({ startY: y, body: meta, theme:'grid', styles:{fontSize:9}, margin:{left:margin, right:margin} });
+    y = doc.autoTable.previous.finalY + 8;
+
+    const summary = [
+      ['Loading Point', formData.startingDestination || 'Not specified'],
+      ['Offloading Point', formData.endingDestination || 'Not specified'],
+      ['Total Trucks Scheduled', formData.totalTrucks||'0'],
+      ['Pending Deliveries', formData.pendingDeliveries||'0'],
+      ['Total Loads Dispatched', formData.totalLoads||'0'],
+      ['Loads Delivered', formData.loadsDelivered||'0'],
+      ['Shift Performance', formData.shiftPerformance||'Not specified']
+    ];
+    doc.autoTable({ startY: y, body: summary, theme:'striped', styles:{fontSize:9}, margin:{left:margin, right:margin} });
+    y = doc.autoTable.previous.finalY + 8;
+    y += 6;
+    // highlights
+    doc.setFontSize(10); doc.setFont('helvetica', 'bold'); doc.text('Key Highlights/Observations:', margin, y); y+=lineHeight;
+    doc.setFontSize(10); doc.setFont('helvetica', 'normal');
+    const splits = doc.splitTextToSize(formData.keyHighlights||'No highlights provided.', doc.internal.pageSize.width - margin*2);
+    doc.text(splits, margin, y); y += splits.length * lineHeight + 6;
+
+    // truck updates
+    doc.setFont('helvetica','bold'); doc.text('Truck Updates & Logistics Flow', margin, y); y+=lineHeight;
+    if(formData.truckUpdates && formData.truckUpdates.length>0){
+      formData.truckUpdates.forEach(u=>{ const s = doc.splitTextToSize('- '+u, doc.internal.pageSize.width - margin*2); doc.text(s, margin, y); y += s.length * lineHeight; });
+    } else { doc.setFont('helvetica','normal'); doc.text('No truck updates provided.', margin, y); y+=lineHeight; }
+
+    // incidents tables (breakdowns, phone calls, investigations)
+    y += 6;
+    if(formData.breakdowns && formData.breakdowns.length>0){
+      doc.setFont('helvetica','bold'); doc.text('Breakdowns Reported', margin, y); y+=lineHeight;
+      const head = ['Truck Reg No.', 'Time Reported', 'Issue', 'Status/Resolution'];
+      const body = formData.breakdowns.map(b=>[b.truckRegNo||'', b.timeReported||'', b.issue||'', b.status||'']);
+      doc.autoTable({ startY:y, head:[head], body, styles:{fontSize:9},  headStyles:{fillColor:[139,0,0], textColor:[255,255,255]} , margin:{left:margin,right:margin} });
+      y = doc.autoTable.previous.finalY + 8;
+    }
+    if(formData.phoneCalls && formData.phoneCalls.length>0){
+      doc.setFont('helvetica','bold'); doc.text('Phone Calls - Non-Adherence', margin, y); y+=lineHeight;
+      const head = ['Driver/Truck Reg No.','Rule Violated','Time of Call','Summary'];
+      const body = formData.phoneCalls.map(p=>[p.driverTruckRegNo||'', p.ruleViolated||'', p.timeOfCall||'', p.summary||'']);
+      doc.autoTable({ startY:y, head:[head], body, styles:{fontSize:9}, headStyles:{fillColor:[139,0,0], textColor:[255,255,255]} , margin:{left:margin,right:margin} });
+      y = doc.autoTable.previous.finalY + 8;
+    }
+    if(formData.investigations && formData.investigations.length>0){
+      doc.setFont('helvetica','bold'); doc.text('Investigations', margin, y); y+=lineHeight;
+      const head = ['Truck Reg No.','Issue Identified','Time/Location','Findings','Action Taken'];
+      const body = formData.investigations.map(i=>[i.truckRegNo||'', i.issueIdentified||'', i.timeLocation||'', i.findings||'', i.actionTaken||'']);
+      doc.autoTable({ startY:y, head:[head], body, styles:{fontSize:9}, headStyles:{fillColor:[139,0,0], textColor:[255,255,255]} , margin:{left:margin,right:margin} });
+      y = doc.autoTable.previous.finalY + 8;
+    }
+
+    // communication log
+    if(formData.communicationLog && formData.communicationLog.length>0){
+      doc.setFont('helvetica','bold'); doc.text('Communication Log', margin, y); y+=lineHeight;
+      const head = ['Time','Recipient','Subject/Purpose'];
+      const body = formData.communicationLog.map(c=>[c.time||'', c.recipient||'', c.subject||'']);
+      doc.autoTable({ startY:y, head:[head], body, styles:{fontSize:9}, headStyles:{fillColor:[139,0,0], textColor:[255,255,255]} , margin:{left:margin,right:margin} });
+      y = doc.autoTable.previous.finalY + 8;
+    }
+
+    // handover
+    doc.setFont('helvetica','bold'); doc.text('Handover Information', margin, y); y+=lineHeight;
+    doc.setFont('helvetica','normal');
+    const handoverText = [`Outstanding Issues: ${formData.outstandingIssues||'None'}`, `Key Info: ${formData.incomingInfo||'None'}`];
+    handoverText.forEach(t=>{ const s = doc.splitTextToSize(t, doc.internal.pageSize.width - margin*2); doc.text(s, margin, y); y += s.length * lineHeight; });
+
+    // declaration & reviewers
+    y += 8; doc.setFont('helvetica','bold'); doc.text('Controller Declaration', margin, y); y+=lineHeight;
+    doc.setFont('helvetica','normal'); doc.text('We certify that the information contained in this shift report is accurate and complete to the best of our knowledge.', margin, y); y+=lineHeight*1.2;
+    doc.text(`Reviewed and approved by: ${formData.reviewer1||'Not specified'} | ${formData.reviewer2||'Not specified'}`, margin, y);
+
+    // footer (page numbers)
+    const pageCount = doc.internal.getNumberOfPages();
+    for (let i = 1; i <= pageCount; i++) {
+      doc.setPage(i);
+      doc.setFontSize(8);
+      doc.text(
+        `Page ${i} of ${pageCount}`,
+        doc.internal.pageSize.width - 40,
+        doc.internal.pageSize.height - 30,
+        { align: "right" }
+      );
+    }
+
+    // save
+    const filename = `Controller_Shift_Report_${formData.reportDate || new Date().toISOString().slice(0,10)}.pdf`;
+    doc.save(filename);
+  }
+}
+
+const pdfService = new PDFService();
+
+// Wire up UI events
+const firebaseService = new FirebaseService();
+const ui = new UIService();
+window.pdfService = pdfService; // Make globally available
+
+// Make services available globally
+window.pdfService = pdfService;
+window.firebaseService = firebaseService;
+
+// Login and logout handlers
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('emailInput').value.trim();
+  const password = document.getElementById('passwordInput').value.trim();
+  
+  if (!email || !password) {
+    ui.show('Please enter both email and password', 'error');
+    return;
+  }
+  
+  try {
+    await firebaseService.login(email, password);
+    document.getElementById('emailInput').value = '';
+    document.getElementById('passwordInput').value = '';
+  } catch (err) {
+    // Error already handled in login method
+  }
+});
+
+document.getElementById('logoutBtn').addEventListener('click', async () => {
+  await firebaseService.logout();
+});
+
+// attach add buttons
+document.getElementById('addTruckUpdate').addEventListener('click', ()=> FormService.addTruckUpdate());
+document.getElementById('addBreakdown').addEventListener('click', ()=> FormService.addBreakdown());
+document.getElementById('addPhoneCall').addEventListener('click', ()=> FormService.addPhoneCall());
+document.getElementById('addInvestigation').addEventListener('click', ()=> FormService.addInvestigation());
+document.getElementById('addCommunication').addEventListener('click', ()=> FormService.addCommunication());
+
+// save report
+document.getElementById('saveReportBtn').addEventListener('click', async ()=>{
+  try{
+    const name = document.getElementById('reportNameInput').value || null;
+    const data = FormService.getFormData();
+    // basic required validation
+    if(!data.reportDate || !data.shiftType || !data.controller1 || !data.controller2){ ui.show('Please complete required top-level fields', 'error'); return; }
+    const cleaned = {...data, name};
+    const res = await firebaseService.saveReport(cleaned);
+    ui.show('Report saved successfully', 'success');
+  }catch(err){ console.error(err); ui.show('Error saving report: '+err.message, 'error'); }
+});
+
+// generate PDF (gated by approval)
+document.getElementById('generatePdfBtn').addEventListener('click', async ()=>{
+  try {
+    const data = FormService.getFormData();
+    
+    // Check if current report is approved
+    const q = query(
+      collection(firebaseService.db, 'shiftReports'),
+      where('reportData.reportDate', '==', data.reportDate),
+      where('authorUid', '==', firebaseService.userId),
+      where('status', '==', 'approved')
+    );
+    
+    const snapshot = await getDocs(q);
+    
+    if (snapshot.empty) {
+      ui.show('This report must be approved before generating the PDF. Please send it for review first.', 'error');
+      return;
+    }
+    
+    await pdfService.generatePDF(data);
+    ui.show('PDF generated successfully!', 'success');
+  } catch (err) {
+    console.error('Error checking approval status:', err);
+    ui.show('Error checking approval status. Please try again.', 'error');
+  }
+});
+
+// send for review
+document.getElementById('sendForReviewBtn').addEventListener('click', async ()=>{
+  console.log('Send for Review button clicked');
+  try{
+    if(!firebaseService.userId){
+      ui.show('Please log in first', 'error');
+      return;
+    }
+    
+    const data = FormService.getFormData();
+    console.log('Form data:', data);
+    
+    // basic required validation
+    if(!data.reportDate || !data.shiftType || !data.controller1 || !data.controller2 || !data.reviewer1){ 
+      ui.show('Please complete required fields: Date, Shift, Controllers, and Primary Reviewer', 'error'); 
+      return; 
+    }
+    
+    console.log('Creating approval workflow...');
+    
+    // Generate reportId and approval tokens
+    const reportId = `${data.reportDate}_${Date.now()}`;
+    const reviewer1Token = generateToken();
+    const reviewer2Token = data.reviewer2 ? generateToken() : null;
+    
+    // Create reviewers array
+    const reviewers = [
+      {
+        name: document.getElementById('reviewer1').selectedOptions[0].text,
+        email: data.reviewer1,
+        token: reviewer1Token,
+        approved: false,
+        approvedAt: null
+      }
+    ];
+    
+    if (data.reviewer2) {
+      reviewers.push({
+        name: document.getElementById('reviewer2').selectedOptions[0].text,
+        email: data.reviewer2,
+        token: reviewer2Token,
+        approved: false,
+        approvedAt: null
+      });
+    }
+    
+    // Create approval document in Firestore
+    const approvalDoc = {
+      status: 'under_review',
+      reportData: data,
+      authorUid: firebaseService.userId,
+      reviewers: reviewers,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    };
+    
+    // Save to /shiftReports collection
+    const docRef = await addDoc(collection(firebaseService.db, 'shiftReports'), approvalDoc);
+    
+    // Generate approval links using the document ID
+    const baseUrl = window.location.origin;
+    const links = reviewers.map(reviewer => 
+      `${baseUrl}/approve.html?reportId=${docRef.id}&token=${reviewer.token}`
+    );
+    
+    // Show approval links modal
+    showApprovalLinksModal(links, reviewers);
+    
+    ui.show('Report sent for review! Share the approval links via WhatsApp.', 'success');
+    
+  }catch(err){ 
+    console.error('Error in send for review:', err); 
+    ui.show('Error sending report for review: '+err.message, 'error'); 
+  }
+});
+
+// Generate secure random token
+function generateToken() {
+  const array = new Uint8Array(32);
+  crypto.getRandomValues(array);
+  return Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+// Show modal with approval links
+function showApprovalLinksModal(links, reviewers) {
+  const modal = document.createElement('div');
+  modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+  modal.innerHTML = `
+    <div class="bg-white p-6 rounded-lg max-w-md w-full mx-4">
+      <h3 class="text-lg font-bold mb-4">📋 Approval Links Ready</h3>
+      <p class="text-sm text-gray-600 mb-4">Share these links with reviewers via WhatsApp:</p>
+      
+      ${reviewers.map((reviewer, index) => `
+        <div class="mb-3">
+          <label class="block text-sm font-medium mb-1">${reviewer.name}:</label>
+          <div class="flex">
+            <input readonly value="${links[index]}" class="flex-1 p-2 border rounded-l text-xs" id="link${index}">
+            <button onclick="copyLink('link${index}')" class="px-3 py-2 bg-green-600 text-white rounded-r text-sm">Copy</button>
+          </div>
+        </div>
+      `).join('')}
+      
+      <div class="flex space-x-2 mt-4">
+        <button onclick="copyAllLinks()" class="flex-1 py-2 bg-blue-600 text-white rounded">Copy All Links</button>
+        <button onclick="closeModal()" class="flex-1 py-2 bg-gray-600 text-white rounded">Close</button>
+      </div>
+    </div>
+  `;
+  
+  document.body.appendChild(modal);
+  
+  // Add helper functions to window
+  window.copyLink = function(inputId) {
+    const input = document.getElementById(inputId);
+    input.select();
+    document.execCommand('copy');
+    ui.show('Link copied!', 'success');
+  };
+  
+  window.copyAllLinks = function() {
+    const allLinks = links.join('\n\n');
+    navigator.clipboard.writeText(allLinks).then(() => {
+      ui.show('All links copied!', 'success');
+    });
+  };
+  
+  window.closeModal = function() {
+    document.body.removeChild(modal);
+  };
+}
+
+// Auto-calculation for Total Loads Delivered
+const totalLoadsInput = document.getElementById('totalLoads');
+const pendingDeliveriesInput = document.getElementById('pendingDeliveries');
+const loadsDeliveredInput = document.getElementById('loadsDelivered');
+
+function calculateLoadsDelivered() {
+  const totalLoads = parseInt(totalLoadsInput.value, 10) || 0;
+  const pendingDeliveries = parseInt(pendingDeliveriesInput.value, 10) || 0;
+  loadsDeliveredInput.value = totalLoads - pendingDeliveries;
+}
+
+// Add event listeners for auto-calculation
+totalLoadsInput.addEventListener('input', calculateLoadsDelivered);
+pendingDeliveriesInput.addEventListener('input', calculateLoadsDelivered);
+
+// Make the loadsDelivered field readonly
+loadsDeliveredInput.readOnly = true;
+
+// Expose FormService setter for firebase loader to call
+window.FormService = FormService;
+
+</script>
+
+</body>
+</html>

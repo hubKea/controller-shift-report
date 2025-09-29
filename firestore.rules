@@ -1,0 +1,61 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper function to check if the requester is a manager
+    function isManager() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'manager';
+    }
+
+    // Secure the 'users' collection where roles are stored
+    match /users/{userId} {
+      allow read: if isManager(); // Only managers can see roles
+      allow write: if false; // Roles should only be changed from the server or console
+    }
+
+    // Rules for individual report access
+    match /artifacts/{appId}/users/{userId}/reports/{reportId} {
+      // Allow a user to read and write their own reports
+      allow read, write: if request.auth.uid == userId;
+    }
+
+    // Collection group rule for managers
+    match /{path=**}/reports/{reportId} {
+      // Allow managers to read any document in any 'reports' collection
+      allow read: if isManager();
+    }
+
+    // Approval workflow rules for shiftReports collection
+    match /shiftReports/{reportId} {
+      // Allow read access to authenticated users
+      allow read: if request.auth != null;
+      
+      // Allow write access only for status updates to 'approved' by authorized reviewers
+      allow write: if request.auth != null && 
+        // Check if the write is updating status to 'approved'
+        request.resource.data.status == 'approved' &&
+        // Check if the user is one of the designated reviewers
+        (request.resource.data.reviewers != null && 
+         request.resource.data.reviewers is list &&
+         request.resource.data.reviewers.size() > 0 &&
+         // Check if any reviewer has the current user's UID or email
+         (request.resource.data.reviewers[0].uid == request.auth.uid ||
+          request.resource.data.reviewers[0].email == request.auth.token.email ||
+          (request.resource.data.reviewers.size() > 1 && 
+           (request.resource.data.reviewers[1].uid == request.auth.uid ||
+            request.resource.data.reviewers[1].email == request.auth.token.email))));
+    }
+
+    // Only Cloud Functions can access mail collection
+    match /mail/{mailId} {
+      allow read, write: if false;
+    }
+
+    // Default rule for other documents
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}
+

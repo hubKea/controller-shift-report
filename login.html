@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Login - Controller Shift Report</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    .gradient-bg {
+      background: linear-gradient(135deg, #66ea6d 0%, #e7878c 100%);
+    }
+    .glass-effect {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+  </style>
+</head>
+<body class="gradient-bg min-h-screen flex items-center justify-center p-4">
+  <div class="w-full max-w-md">
+    <!-- Logo and Header -->
+    <div class="text-center mb-8">
+      <div class="w-24 h-24 mx-auto mb-6 rounded-2xl overflow-hidden shadow-2xl">
+        <img src="ThinkersAfrica_Logo.jpeg" alt="ThinkersAfrica Logo" class="w-full h-full object-cover">
+      </div>
+      <h1 class="text-3xl font-bold text-white mb-2">Thinkers Afrika (Pty) Ltd</h1>
+      <p class="text-white/80 text-lg">Controller Shift Report System</p>
+    </div>
+    
+    <!-- Login Form -->
+    <div class="glass-effect rounded-2xl shadow-2xl p-8">
+      <div id="message-box" class="hidden p-4 rounded-lg mb-6 font-semibold"></div>
+      
+      <form id="loginForm" class="space-y-6">
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Email Address</label>
+          <input 
+            id="emailInput" 
+            type="email" 
+            class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" 
+            placeholder="Enter your work email" 
+            required 
+          />
+        </div>
+        
+        <div>
+          <label class="block text-sm font-semibold text-gray-700 mb-2">Password</label>
+          <input 
+            id="passwordInput" 
+            type="password" 
+            class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200" 
+            placeholder="Enter your password" 
+            required 
+          />
+        </div>
+        
+        <button 
+          id="loginBtn" 
+          type="submit" 
+          class="w-full py-3 px-4 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all duration-200 transform hover:scale-105 shadow-lg"
+        >
+          Sign In
+        </button>
+      </form>
+      
+      <div id="authStatus" class="text-center text-sm text-gray-600 mt-6">
+        Please sign in to access the system
+      </div>
+    </div>
+    
+    <!-- Footer -->
+    <div class="text-center mt-8">
+      <p class="text-white/60 text-sm">© 2024 Thinkers Afrika (Pty) Ltd. All rights reserved.</p>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+
+    // Firebase configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyA5b_4MUunRx37eo1F997sl-zIApV7s120",
+      authDomain: "controller-shift-report.firebaseapp.com",
+      projectId: "controller-shift-report",
+      storageBucket: "controller-shift-report.firebasestorage.app",
+      messagingSenderId: "222722570938",
+      appId: "1:222722570938:web:49dbd717f2bc1fa1626083",
+      measurementId: "G-T0P63LG8JF"
+    };
+
+    const allowedEmails = [
+      'Keamogetswe@thinkersafrika.co.za',
+      'keamogetswe@thinkersafrika.co.za',
+      'Sipho@thinkersafrika.co.za',
+      'sipho@thinkersafrika.co.za',
+      'John@thinkersafrika.co.za',
+      'john@thinkersafrika.co.za',
+      'Matshidiso@thinkersafrika.co.za',
+      'matshidiso@thinkersafrika.co.za',
+      'Kabelo@thinkersafrika.co.za',
+      'kabelo@thinkersafrika.co.za',
+      'vincent@thinkersafrika.co.za',
+      'Vincent@thinkersafrika.co.za'
+    ];
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    // UI Service
+    class UIService {
+      constructor() { 
+        this.messageBox = document.getElementById('message-box'); 
+      }
+      
+      show(message, type = 'info') {
+        this.messageBox.style.display = 'block';
+        this.messageBox.textContent = message;
+        const classes = {
+          success: 'bg-green-100 text-green-700 border border-green-200',
+          error: 'bg-red-100 text-red-700 border border-red-200',
+          info: 'bg-blue-100 text-blue-700 border border-blue-200'
+        };
+        this.messageBox.className = `p-4 rounded-lg mb-6 font-semibold ${classes[type] || classes.info}`;
+        clearTimeout(this._hideTimer);
+        this._hideTimer = setTimeout(() => this.messageBox.style.display = 'none', 6000);
+      }
+    }
+
+    const ui = new UIService();
+
+    // Auth state listener
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        // Check if user email is in allowed list (case-insensitive)
+        const userEmailLower = user.email.toLowerCase();
+        const isAllowed = allowedEmails.some(email => email.toLowerCase() === userEmailLower);
+        
+        if (!isAllowed) {
+          await signOut(auth);
+          ui.show('Access denied. Only authorized emails can access this system.', 'error');
+          return;
+        }
+        
+        // Redirect to main application
+        window.location.href = 'index.html';
+      } else {
+        // User is signed out, stay on login page
+        document.getElementById('authStatus').textContent = 'Please sign in to access the system';
+      }
+    });
+
+    // Login form handler
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('emailInput').value.trim();
+      const password = document.getElementById('passwordInput').value.trim();
+      
+      if (!email || !password) {
+        ui.show('Please enter both email and password', 'error');
+        return;
+      }
+      
+      try {
+        // Check if email is authorized (case-insensitive)
+        const emailLower = email.toLowerCase();
+        const isAllowed = allowedEmails.some(allowedEmail => allowedEmail.toLowerCase() === emailLower);
+        if (!isAllowed) {
+          throw new Error('Email not authorized for this system');
+        }
+        
+        await signInWithEmailAndPassword(auth, email, password);
+        // Redirect will happen automatically via auth state listener
+      } catch (err) {
+        console.error('Login error', err);
+        ui.show('Login failed: ' + err.message, 'error');
+      }
+    });
+
+    // Add some visual feedback
+    const inputs = document.querySelectorAll('input');
+    inputs.forEach(input => {
+      input.addEventListener('focus', () => {
+        input.parentElement.classList.add('transform', 'scale-105');
+      });
+      input.addEventListener('blur', () => {
+        input.parentElement.classList.remove('transform', 'scale-105');
+      });
+    });
+  </script>
+</body>
+</html>
